@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>发票明细表</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --ink: #2b2320;
+    --ink-soft: #6f625c;
+    --line: #e6ddd6;
+    --accent: #9c3d2e;
+    --accent-soft: #f3e4e0;
+    --good: #3d6b4f;
+    --warn: #8a6d1f;
+    --ok: #1a7f37;
+    --bad: #d1242f;
+    --shadow: 0 1px 3px rgba(60, 40, 30, 0.08), 0 4px 16px rgba(60, 40, 30, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1816;
+      --surface: #262019;
+      --ink: #ece4dd;
+      --ink-soft: #a89a91;
+      --line: #3d332c;
+      --accent: #d4715f;
+      --accent-soft: #402620;
+      --good: #7fb894;
+      --warn: #d4b95f;
+      --ok: #3fb950;
+      --bad: #f85149;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --ink: #2b2320;
+    --ink-soft: #6f625c;
+    --line: #e6ddd6;
+    --accent: #9c3d2e;
+    --accent-soft: #f3e4e0;
+    --good: #3d6b4f;
+    --warn: #8a6d1f;
+    --ok: #1a7f37;
+    --bad: #d1242f;
+    --shadow: 0 1px 3px rgba(60, 40, 30, 0.08), 0 4px 16px rgba(60, 40, 30, 0.05);
+  }
+  :root[data-theme="dark"] {
+    --bg: #1c1816;
+    --surface: #262019;
+    --ink: #ece4dd;
+    --ink-soft: #a89a91;
+    --line: #3d332c;
+    --accent: #d4715f;
+    --accent-soft: #402620;
+    --good: #7fb894;
+    --warn: #d4b95f;
+    --ok: #3fb950;
+    --bad: #f85149;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  header.page-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-bottom: 2px solid var(--accent);
+    padding-bottom: 14px;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    margin: 0;
+    color: var(--accent);
+  }
+  .head-note {
+    font-size: 13px;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat .label {
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: 0.1em;
+  }
+  .stat .value {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .stat .value.money { color: var(--accent); }
+
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .toolbar input {
+    flex: 1;
+    padding: 9px 14px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    outline: none;
+  }
+  .toolbar input:focus { border-color: var(--accent); }
+
+  .invoice {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .invoice-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    padding: 12px 18px;
+    background: var(--accent-soft);
+    border-bottom: 1px dashed var(--accent);
+  }
+  .head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .seq {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--surface);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .invoice-title {
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+  .badge {
+    font-size: 11.5px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .badge.refund { color: var(--warn); }
+  .badge.pending { color: var(--good); }
+  .badge.multi { color: var(--accent); }
+  .badge.good { color: var(--ok); }
+  .badge.miss { color: var(--bad); }
+  .mark-ok { color: var(--ok); font-weight: 700; }
+  .mark-no { color: var(--bad); font-weight: 700; }
+  .invoice-meta {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .invoice-meta span + span { margin-left: 14px; }
+
+  .table-scroll { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 560px;
+  }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  td.money { font-weight: 600; }
+  td.seq-cell, th.seq-cell {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .item-note { font-size: 12px; color: var(--ink-soft); }
+
+  .invoice-foot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 24px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface));
+  }
+  .invoice-foot .total {
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .invoice-foot .note { font-size: 12.5px; color: var(--ink-soft); }
+
+  .summary-section h2 {
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    font-size: 18px;
+    letter-spacing: 0.1em;
+    margin: 36px 0 12px;
+    color: var(--ink);
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  tfoot td {
+    font-weight: 700;
+    border-top: 2px solid var(--accent);
+    background: color-mix(in srgb, var(--accent-soft) 40%, var(--surface));
+  }
+  .empty {
+    padding: 24px 18px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+
+  footer.page-foot {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="page-head">
+    <h1>订单发票明细汇总</h1>
+    <div class="head-note">数据来源：淘宝 / 天猫订单截图</div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="搜索商品名称、店铺或订单号…" aria-label="搜索" />
+  </div>
+
+  <div id="invoices"></div>
+
+  <section class="summary-section">
+    <h2>全部商品明细</h2>
+    <div class="summary-card table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="seq-cell">序号</th>
+            <th>商品名称</th>
+            <th>店铺</th>
+            <th>日期</th>
+            <th class="num">数量</th>
+            <th class="num">单价 (¥)</th>
+            <th class="num">金额 (¥)</th>
+            <th class="seq-cell">发票</th>
+          </tr>
+        </thead>
+        <tbody id="all-items"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6">实付合计</td>
+            <td class="num money" id="all-total"></td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <footer class="page-foot">共 <span id="foot-count"></span> 个订单 · 已按订单号去重，多商品订单合并展示</footer>
+</div>
+
+<script>
+// ===== 订单数据（来自截图，已按订单号去重）=====
+// paid 为该订单实付款；items 内 price 为单价，qty 为数量
+// 以下为示例数据，使用时替换为真实订单（真实数据文件 fapiao.html 不入库）
+const ORDERS = [
+  {
+    number: "0000000000000000001",
+    seller: "天猫 · 示例旗舰店",
+    date: "2026-01-02",
+    paid: 199.00,
+    items: [
+      { name: "示例商品 A（型号/规格）", qty: 1, price: 199.00 },
+    ],
+  },
+  {
+    // 一张发票合开多个订单时合并为一条：items 每个原订单一行，number 列出全部订单号，日期写区间
+    number: "0000000000000000002 / 0000000000000000003",
+    seller: "天猫 · 示例专营店",
+    date: "2026-01-01 ~ 01-02",
+    status: "两单合开一张发票",
+    statusType: "multi",
+    paid: 60.00,
+    items: [
+      { name: "示例商品 B（订单 …0002，2026-01-02）", qty: 1, price: 30.00 },
+      { name: "示例商品 B（订单 …0003，2026-01-01）", qty: 1, price: 30.00 },
+    ],
+  },
+];
+
+// 已收到发票的订单号（与 fapiao/ 目录中的 PDF 按订单号匹配）
+const INVOICED = new Set([
+  "0000000000000000001", // 1_{公司抬头}_0000000000000000001.pdf
+]);
+// ============================================================
+
+// 合并条目的 number 字段可能含多个订单号，任一命中即视为已有发票
+const hasInvoice = o => o.number.split(/\D+/).filter(Boolean).some(n => INVOICED.has(n));
+const fmt = n => n.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const orderTotal = o => o.paid != null ? o.paid : o.items.reduce((s, it) => s + it.qty * it.price, 0);
+
+function render(keyword = "") {
+  const kw = keyword.trim().toLowerCase();
+  const match = o =>
+    !kw ||
+    o.seller.toLowerCase().includes(kw) ||
+    o.number.includes(kw) ||
+    o.items.some(it => it.name.toLowerCase().includes(kw));
+
+  const shown = ORDERS.map((o, i) => ({ ...o, seq: i + 1 })).filter(match);
+
+  // 汇总卡（已退款订单不计入合计）
+  const totalAmount = shown.filter(o => !o.excluded).reduce((s, o) => s + orderTotal(o), 0);
+  const missingCount = shown.filter(o => !hasInvoice(o)).length;
+  const totalItems = shown.reduce((s, o) => s + o.items.length, 0);
+  document.getElementById("stats").innerHTML = `
+    <div class="stat"><div class="label">订单数</div><div class="value">${shown.length}</div></div>
+    <div class="stat"><div class="label">商品条目</div><div class="value">${totalItems}</div></div>
+    <div class="stat"><div class="label">实付合计</div><div class="value money">¥ ${fmt(totalAmount)}</div></div>
+    <div class="stat"><div class="label">缺发票</div><div class="value">${missingCount} / ${shown.length}</div></div>`;
+
+  // 每个订单
+  document.getElementById("invoices").innerHTML = shown.length
+    ? shown.map(o => {
+        const rows = o.items.map(it => `
+            <tr>
+              <td>${it.name}</td>
+              <td class="num">${it.qty}</td>
+              <td class="num">${fmt(it.price)}</td>
+              <td class="num money">${fmt(it.qty * it.price)}</td>
+            </tr>`).join("");
+        const listedTotal = o.items.reduce((s, it) => s + it.qty * it.price, 0);
+        const discountNote = o.paid != null && Math.abs(o.paid - listedTotal) > 0.005
+          ? `<span class="note">标价合计 ¥${fmt(listedTotal)}，优惠后</span>` : "";
+        const badge = o.status
+          ? `<span class="badge ${o.statusType || ""}">${o.status}</span>` : "";
+        const invBadge = hasInvoice(o)
+          ? `<span class="badge good">✓ 已有发票</span>`
+          : `<span class="badge miss">✗ 缺发票</span>`;
+        return `
+        <article class="invoice">
+          <div class="invoice-head">
+            <span class="head-left">
+              <span class="seq">${o.seq}</span>
+              <span class="invoice-title">${o.seller}</span>
+              ${badge}${invBadge}
+            </span>
+            <span class="invoice-meta"><span>订单号 ${o.number}</span><span>${o.date}</span></span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>商品名称</th><th class="num">数量</th><th class="num">单价 (¥)</th><th class="num">金额 (¥)</th></tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <div class="invoice-foot">${discountNote}<span>实付款</span><span class="total">¥ ${fmt(orderTotal(o))}</span></div>
+        </article>`;
+      }).join("")
+    : `<div class="empty">没有匹配的订单</div>`;
+
+  // 全部商品明细（按订单序号标注，多商品订单如 4-1、4-2）
+  const allRows = [];
+  shown.forEach(o => o.items.forEach((it, j) => {
+    const seqLabel = o.items.length > 1 ? `${o.seq}-${j + 1}` : `${o.seq}`;
+    allRows.push(`
+      <tr>
+        <td class="seq-cell">${seqLabel}</td>
+        <td>${it.name}${o.excluded ? ' <span class="item-note">（已退款）</span>' : ""}</td>
+        <td>${o.seller}</td>
+        <td class="invoice-meta">${o.date}</td>
+        <td class="num">${it.qty}</td>
+        <td class="num">${fmt(it.price)}</td>
+        <td class="num money">${fmt(it.qty * it.price)}</td>
+        <td class="seq-cell">${hasInvoice(o) ? '<span class="mark-ok">✓</span>' : '<span class="mark-no">✗</span>'}</td>
+      </tr>`);
+  }));
+  document.getElementById("all-items").innerHTML = allRows.join("") || `<tr><td colspan="8" class="empty">无匹配商品</td></tr>`;
+  document.getElementById("all-total").textContent = "¥ " + fmt(totalAmount);
+  document.getElementById("foot-count").textContent = shown.length;
+}
+
+document.getElementById("search").addEventListener("input", e => render(e.target.value));
+render();
+</script>
+
+</body>
+</html>
